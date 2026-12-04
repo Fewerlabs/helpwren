@@ -31,6 +31,7 @@ import {
   useSetPendingStart,
   useSetReferrer,
   useSetShowing,
+  useSetSigningIn,
   useShowScreen,
 } from "../store/chat-store";
 import { useIdentity } from "./use-identity";
@@ -67,6 +68,12 @@ const helloSchema = z.object({
 
 /** A little longer than the panel takes to fade, in milliseconds. */
 const PANEL_FADE = 200;
+
+/**
+ * How long the chat waits for a page that said it vouches for a user to sign them in, in
+ * milliseconds, before it asks them as it would a guest.
+ */
+const SIGN_IN_WAIT = 10_000;
 
 /** Everything else the page may say, once it has introduced itself. */
 const laterSchema = z.discriminatedUnion("type", [
@@ -193,6 +200,7 @@ export function useEmbedBridge(unread: UnreadState) {
   const setPendingStart = useSetPendingStart();
   const show = useShowScreen();
   const setClaimed = useSetClaimed();
+  const setSigningIn = useSetSigningIn();
   const setPageContext = useSetPageContext();
   const setHelpFilter = useSetHelpFilter();
   const setHelpFocus = useSetHelpFocus();
@@ -225,8 +233,18 @@ export function useEmbedBridge(unread: UnreadState) {
     // open, it is not.
     if (window.parent !== window) setShowing(false);
 
+    let signInWait: number | undefined;
+    const waitForSignIn = () => {
+      setSigningIn(true);
+      window.clearTimeout(signInWait);
+      signInWait = window.setTimeout(() => {
+        setSigningIn(false);
+      }, SIGN_IN_WAIT);
+    };
     const tell = (outcome: Promise<IdentityState>) => {
       void outcome.then((state) => {
+        window.clearTimeout(signInWait);
+        setSigningIn(false);
         send({ channel: CHANNEL, type: "identity", ...state });
       });
     };
@@ -302,6 +320,7 @@ export function useEmbedBridge(unread: UnreadState) {
           tell(identity.reset());
         } else if (message.token) {
           setClaimed(null);
+          waitForSignIn();
           tell(identity.signIn(message.token));
         } else {
           setClaimed(message.details ?? null);
@@ -323,12 +342,15 @@ export function useEmbedBridge(unread: UnreadState) {
       // A page that does not vouch for a user gets a guest's chat, whoever was here before.
       // Nothing is said back: the page asked nothing.
       if (!hello.data.identified && !preview) void identity.asGuest();
+      // A page that does, until its token has been checked: the visitor is not asked who they are.
+      if (hello.data.identified && !preview) waitForSignIn();
     };
 
     window.addEventListener("message", onMessage);
     found.announce({ channel: CHANNEL, type: "ready" });
     return () => {
       window.removeEventListener("message", onMessage);
+      window.clearTimeout(signInWait);
       stopTheme();
     };
   }, [
@@ -346,6 +368,7 @@ export function useEmbedBridge(unread: UnreadState) {
     setPendingStart,
     setReferrer,
     setShowing,
+    setSigningIn,
     show,
   ]);
 

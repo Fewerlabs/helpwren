@@ -86,6 +86,12 @@ interface ChatState {
   setPanelLayout: (layout: PanelLayout) => void;
   claimed: ClaimedIdentity | null;
   setClaimed: (claimed: ClaimedIdentity | null) => void;
+  /**
+   * The page has said it vouches for a user and the chat is still checking who: until then the
+   * chat does not ask them for details it is about to be given.
+   */
+  signingIn: boolean;
+  setSigningIn: (signingIn: boolean) => void;
   /** What the page wants the team to know about where the visitor is. */
   context: PageContext | null;
   setContext: (context: PageContext | null) => void;
@@ -116,6 +122,7 @@ const initial = {
   preview: false,
   pendingStart: null,
   claimed: null,
+  signingIn: false,
   context: null,
   helpFilter: null,
   helpFocus: null,
@@ -140,6 +147,9 @@ const useChatStore = create<ChatState>()((set) => ({
   },
   setClaimed: (claimed) => {
     set({ claimed });
+  },
+  setSigningIn: (signingIn) => {
+    set({ signingIn });
   },
   setContext: (context) => {
     set({ context });
@@ -181,6 +191,8 @@ export const usePendingStart = () => useChatStore((state) => state.pendingStart)
 export const useSetPendingStart = () => useChatStore((state) => state.setPendingStart);
 export const useClaimed = () => useChatStore((state) => state.claimed);
 export const useSetClaimed = () => useChatStore((state) => state.setClaimed);
+export const useSigningIn = () => useChatStore((state) => state.signingIn);
+export const useSetSigningIn = () => useChatStore((state) => state.setSigningIn);
 export const usePageContext = () => useChatStore((state) => state.context);
 export const useSetPageContext = () => useChatStore((state) => state.setContext);
 export const useHelpFilter = () => useChatStore((state) => state.helpFilter);

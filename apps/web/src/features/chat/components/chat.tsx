@@ -30,6 +30,7 @@ import {
   useScreen,
   useSetPreview,
   useShowScreen,
+  useSigningIn,
   useTab,
 } from "../store/chat-store";
 import {
@@ -64,6 +65,7 @@ function Screens({ settings, source }: Pick<ChatProps, "settings" | "source">) {
   const preview = usePreview();
   const screen = useScreen();
   const tab = useTab();
+  const signingIn = useSigningIn();
   const show = useShowScreen();
   const session = useSession();
   const details = useOwnDetails();
@@ -191,6 +193,29 @@ function Screens({ settings, source }: Pick<ChatProps, "settings" | "source">) {
         onClose={onClose}
         onResize={bridge.embedded ? bridge.resize : undefined}
       />
+    );
+  }
+
+  // Starting a conversation while the page is still signing its user in: the form waits rather
+  // than ask who they are a moment before the chat knows.
+  if (
+    signingIn &&
+    !known &&
+    (screen.name === "start" || (screen.name === "ticket" && settings.tickets.fromChat))
+  ) {
+    return (
+      <>
+        <ScreenHeader
+          onBack={back}
+          onClose={onClose}
+          title={screen.name === "ticket" ? "New ticket" : "New conversation"}
+        />
+        <div className="grid gap-3 p-5" aria-busy="true" aria-label="Loading">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-24" />
+        </div>
+      </>
     );
   }
 
