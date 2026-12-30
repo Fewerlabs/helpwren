@@ -51,6 +51,7 @@ const client = {
     unpublishMany: vi.fn(),
     moveMany: vi.fn(),
     removeMany: vi.fn(),
+    update: vi.fn(),
     counts: vi.fn(() => Promise.resolve({ total: 0, uncategorised: 0 })),
     tags: vi.fn(() => Promise.resolve([])),
     feedbackTotals: vi.fn(() => Promise.resolve({})),
@@ -160,7 +161,7 @@ describe("changing articles from the list", () => {
     slug: "billing",
   };
   const api = client.articles as unknown as Record<
-    "list" | "publishMany" | "unpublishMany" | "moveMany" | "removeMany",
+    "list" | "publishMany" | "unpublishMany" | "moveMany" | "removeMany" | "update",
     ReturnType<typeof vi.fn>
   >;
 
@@ -223,6 +224,26 @@ describe("changing articles from the list", () => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
     expect(await screen.findByText("Article published")).toBeInTheDocument();
+  });
+
+  it.each([
+    { featured: false, choice: "Feature", said: "Article featured" },
+    { featured: true, choice: "Unfeature", said: "Article no longer featured" },
+  ])("offers $choice in a row's menu", async ({ featured, choice, said }) => {
+    api.list.mockResolvedValue({ items: [deposit, { ...refund, featured }], total: 2 });
+    api.update.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderArticles();
+    const rows = await table();
+
+    await user.click(rows.getByRole("button", { name: "More actions for Getting a refund" }));
+    await user.click(screen.getByRole("menuitem", { name: choice }));
+    expect(api.update).toHaveBeenCalledWith(refund.id, { featured: !featured });
+    await waitFor(() => {
+      refreshed();
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText(said)).toBeInTheDocument();
   });
 
   it("asks before deleting an article from its row's menu", async () => {

@@ -43,7 +43,7 @@ team only.
 
 Tick articles in the list, then choose from the bar at the bottom of the table: **Publish**,
 **Unpublish**, **Move** to another collection, or **Delete**. Each row's menu has the same
-actions for that one article.
+actions for that one article, and **Feature** or **Unfeature**.
 
 - Unpublish and Delete ask first. Publish and Move run straight away.
 - Publish skips articles in no collection: they stay drafts, and the dashboard says how many were

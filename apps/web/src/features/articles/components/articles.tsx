@@ -291,6 +291,15 @@ export function Articles() {
     }, "That did not work. Try again.");
   }
 
+  function feature(article: ArticleSummary) {
+    const featured = !article.featured;
+    return run(async () => {
+      const result = await getClient().articles.update(article.id, { featured });
+      if (!result.ok) throw new Error(result.reason);
+      return featured ? "Article featured" : "Article no longer featured";
+    }, "That did not work. Try again.");
+  }
+
   function move(ids: string[], target: Collection) {
     return run(
       async () => {
@@ -455,6 +464,11 @@ export function Articles() {
                   }
                 : // Nothing to confirm, so the menu stays up while it runs.
                   { label: "Publish", icon: "check-circle", onSelect: () => publish([article.id]) },
+              {
+                label: article.featured ? "Unfeature" : "Feature",
+                icon: "star",
+                onSelect: () => feature(article),
+              },
               ...(places.length > 0
                 ? [
                     {
